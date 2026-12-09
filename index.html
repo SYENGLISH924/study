@@ -23,6 +23,7 @@ if (/^[A-Za-z0-9]{8,64}$/.test(h[0])) {
   f.title = 'SYENGLISH';
   f.allow = 'autoplay; clipboard-write';
   f.onload = function () { m.style.display = 'none'; };
+  if (h[1] === 'p') f.src += '&page=prof';
   document.body.appendChild(f);
 } else m.textContent = '링크가 올바르지 않아요. 선생님께 받은 링크로 다시 들어와 주세요.';
 window.onhashchange = function () { location.reload(); };
