@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>SYENGLISH</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #FFF3E6; font-family: sans-serif; }
+iframe { border: 0; width: 100%; height: 100%; display: block; }
+#m { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #4B3A4A; font-size: 17px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="m">SYENGLISH를 여는 중이에요…</div>
+<script>
+var APP = 'https://script.google.com/macros/s/AKfycbx6fxw1BSie-hWgESMBAUnEZHgn-5yTDwI2vl4AuLrF4xbV1oR1rvazdu3g_IFfTpaEsg/exec';
+var m = document.getElementById('m'), h = location.hash.slice(1).split('&');
+if (/^[A-Za-z0-9]{8,64}$/.test(h[0])) {
+  var f = document.createElement('iframe');
+  f.src = APP + '?id=' + h[0] + (/^[vwg]$/.test(h[1] || '') ? '&subj=' + h[1] : '');
+  f.title = 'SYENGLISH';
+  f.allow = 'autoplay; clipboard-write';
+  f.onload = function () { m.style.display = 'none'; };
+  document.body.appendChild(f);
+} else m.textContent = '링크가 올바르지 않아요. 선생님께 받은 링크로 다시 들어와 주세요.';
+window.onhashchange = function () { location.reload(); };
+</script>
+</body>
+</html>
