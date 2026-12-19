@@ -394,17 +394,18 @@ function saveDone() {
 }
 
 // 목록
-var cat = '전체';
+var cat = '전체', TODAY = '';
 function loadHome() {
   if (!/^[A-Za-z0-9]{8,40}$/.test(TOKEN)) { msg('링크가 올바르지 않아요. 선생님께 받은 링크로 다시 들어와 주세요.'); return; }
   $('b-hub').href = '../#' + TOKEN; msg('영상 학습을 여는 중이에요…');
-  saving.catch(function () {}).then(function () { return api('home'); }).then(function (r) { LIST = r.list; drawList(); show('s-list'); }).catch(function (e) { msg(e.message, loadHome); });
+  saving.catch(function () {}).then(function () { return api('home'); }).then(function (r) { LIST = r.list; TODAY = r.today || ''; if (r.preview) $('b-hub').classList.add('hidden'); drawList(); show('s-list'); }).catch(function (e) { msg(e.message, loadHome); });
 }
+function dueText(v) { return Number(v.due.slice(5, 7)) + '/' + Number(v.due.slice(8)) + '까지' + (!v.doneOn && TODAY && v.due < TODAY ? '(지났어요)' : ''); }
 function drawList() {
   var nx = LIST.filter(function (v) { return !v.doneOn; })[0];
   $('l-done').textContent = '완료 ' + LIST.filter(function (v) { return v.doneOn; }).length + '개';
-  $('l-head').textContent = nx ? '지금 할 영상' : (LIST.length ? '모든 영상을 끝냈어요' : '아직 열린 영상이 없어요');
-  $('l-title').textContent = nx ? nx.title + ' · ' + mmss(nx.len) : (LIST.length ? '아래에서 골라 다시 볼 수 있어요.' : '선생님이 영상을 열면 여기에 나와요.');
+  $('l-head').textContent = nx ? '지금 할 영상' : (LIST.length ? '모든 영상을 끝냈어요' : '아직 받은 영상이 없어요');
+  $('l-title').textContent = nx ? nx.title + ' · ' + mmss(nx.len) + (nx.due ? ' · ' + dueText(nx) : '') : (LIST.length ? '아래에서 골라 다시 볼 수 있어요.' : '선생님이 영상 숙제를 내면 여기에 나와요.');
   $('b-start').classList.toggle('hidden', !nx); $('b-start').textContent = nx && nx.step ? '이어서 하기' : '영상 학습 시작'; $('b-start').onclick = function () { open(nx.no); };
   var c = $('cats'); c.innerHTML = '';
   var kinds = []; LIST.forEach(function (v) { if (kinds.indexOf(v.kind) < 0) kinds.push(v.kind); });
@@ -415,7 +416,7 @@ function drawList() {
   var g = $('vids'); g.innerHTML = '';
   LIST.filter(function (v) { return cat === '전체' || v.kind === cat; }).forEach(function (v) {
     var st = v.doneOn ? ['완료', 'var(--mint)'] : v.step ? [v.step + ' / 5단계', 'var(--butter)'] : ['시작 전', 'var(--track)'];
-    var b = el('button', 'vid', '<div class="th"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + esc(v.no) + '/mqdefault.jpg" onerror="this.remove()"><span class="len num">' + mmss(v.len) + '</span></div><p style="font-size: 15px; line-height: 1.35">' + esc(v.title) + '</p><div class="in"><span class="badge" style="background: ' + st[1] + '">' + st[0] + '</span>' + (v.review ? ' <span class="badge">검수 중</span>' : '') + '</div>');
+    var b = el('button', 'vid', '<div class="th"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + esc(v.no) + '/mqdefault.jpg" onerror="this.remove()"><span class="len num">' + mmss(v.len) + '</span></div><p style="font-size: 15px; line-height: 1.35">' + esc(v.title) + '</p><div class="in"><span class="badge" style="background: ' + st[1] + '">' + st[0] + '</span>' + (v.due && !v.doneOn ? ' <span class="muted" style="font-size: 13px">' + dueText(v) + '</span>' : '') + '</div>');
     b.onclick = function () { open(v.no); }; g.appendChild(b);
   });
 }
