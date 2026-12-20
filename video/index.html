@@ -293,9 +293,9 @@ function tickWatch(t) {
 function drawPoint() {
   var p = V.points[S.i], l = V.lines[p.line], B = $('body'), last = S.i === V.points.length - 1; B.innerHTML = '';
   say('영상에 나온 표현이에요. 장면을 다시 보고 소리 내어 읽어 보세요.');
-  var a = el('div', 'card col', '<div class="row between"><span class="badge">' + esc(p.tag) + '</span><span class="muted num">' + (S.i + 1) + ' / ' + V.points.length + '</span></div><h2 style="font-size: 25px">' + esc(p.name) + '</h2>' + (p.sum ? '<p style="font-size: 19px"><b>' + rich(p.sum) + '</b></p>' : '') + p.text.map(function (t) { return '<p>' + rich(t) + '</p>'; }).join(''));
+  var a = el('div', 'card col', '<div class="row between"><span class="badge">' + esc(p.tag) + '</span><span class="muted num">' + (S.i + 1) + ' / ' + V.points.length + '</span></div><h2 style="font-size: 25px">' + esc(p.name) + '</h2>' + (p.lit ? '<p class="muted" style="font-size: 15px">낱말 그대로: ' + esc(p.lit) + '</p>' : '') + (p.sum ? '<p style="font-size: 20px"><b>' + (p.lit ? '실제 뜻: ' : '') + rich(p.sum) + '</b></p>' : '') + p.text.map(function (t) { return '<p>' + rich(t) + '</p>'; }).join(''));
   var d = el('div', 'ex', '<p class="en">' + hi(l, p.part) + '</p><p class="muted">' + esc(l[3]) + '</p>' + (p.after ? '<p style="margin-top: 6px">' + rich(p.after) + '</p>' : '')), b = el('button', 'soft-btn', '▶ 이 장면 보기'); b.style.marginTop = '8px'; b.onclick = function () { playLine(p.line); };
-  d.appendChild(b); a.appendChild(d); B.appendChild(a);
+  d.appendChild(b); a.appendChild(d); if (p.ex) a.appendChild(el('div', 'ex', '<p class="muted">다른 예문</p><p class="en">' + esc(p.ex) + '</p><p class="muted">' + esc(p.exKo) + '</p>')); B.appendChild(a);
   var move = function (n) { seg = null; P.pause(); S.i = n; drawPoint(); };
   B.appendChild(nextBtn(last ? '퀴즈 풀기' : '다음 표현', function () { if (last) go(2); else move(S.i + 1); }));
   if (S.i) { var v = el('button', 'soft-btn', '이전 표현'); v.onclick = function () { move(S.i - 1); }; B.appendChild(v); }
