@@ -340,7 +340,8 @@ function done() {
 }
 function saveDone() {
   $('d-again').classList.add('hidden'); $('d-save').textContent = '기록을 저장하는 중이에요…'; $('b-home').disabled = true;
-  save(true).then(function () { $('d-save').textContent = '기록을 저장했어요.'; $('b-home').disabled = false; },
+  $('b-home').textContent = '영상 목록으로';
+  save(true).then(function (r) { var nx = !!(r && r.next); $('d-save').textContent = '기록을 저장했어요.' + (nx ? ' 다음 영상이 열렸어요.' : ''); $('b-home').textContent = nx ? '다음 영상 보기' : '영상 목록으로'; $('b-home').disabled = false; },
     function (e) { $('d-save').textContent = '아직 저장하지 못했어요. ' + e.message; $('d-again').classList.remove('hidden'); $('b-home').disabled = false; });
 }
 
