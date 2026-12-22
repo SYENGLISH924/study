@@ -92,7 +92,7 @@ var LV = 'G1', S = null, keys = { L: false, R: false }, last = 0;
 function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function newRun() {
   S = { qs: shuffle(BANK[LV]).slice(0, N_Q).map(function (q) { var left = Math.random() < 0.5; return { q: q.q, a: q.a, w: q.w, why: q.why, L: left ? q.a : q.w, R: left ? q.w : q.a, ansSide: left ? -1 : 1 }; }),
-    i: -1, x: 0, vx: 0, speed: 45, dist: 0, gateZ: 1, score: 0, right: 0, hearts: HEARTS, wrong: [], crash: 0, msg: 0, curve: 0, curveT: 0, done: false, pause: 0, lean: 0, posts: [] };
+    i: -1, x: 0, vx: 0, speed: 60, dist: 0, gateZ: 1, score: 0, right: 0, hearts: HEARTS, wrong: [], crash: 0, msg: 0, curve: 0, curveT: 0, done: false, pause: 0, lean: 0, posts: [] };
   VID.currentTime = Math.random() * 30; VID.play().catch(function () {});
   nextQ();
   ['top', 'bottom', 'hearts'].forEach(function (id) { $(id).classList.remove('hidden'); });
@@ -111,8 +111,8 @@ function judge() {
   var q = S.qs[S.i], side = S.x < 0 ? -1 : 1, ok = side === q.ansSide; S.answered = true;
   $('sent').innerHTML = esc(q.q).replace('___', '<span class="bl ' + (ok ? 'ok' : 'no') + '">' + esc(q.a) + '</span>');
   $('why').textContent = (ok ? '정답! ' : '앗! 정답은 ' + q.a + '. ') + q.why; $('why').className = 'show ' + (ok ? 'ok' : 'no');
-  if (ok) { S.right++; S.score += Math.round(100 + S.speed); S.speed = Math.min(130, S.speed + 8); }
-  else { S.hearts--; S.crash = 1.2; S.speed = 25; S.wrong.push(q); }
+  if (ok) { S.right++; S.score += Math.round(100 + S.speed); S.speed = Math.min(160, S.speed + 10); }
+  else { S.hearts--; S.crash = 1.2; S.speed = 40; S.wrong.push(q); }
   S.pause = ok ? 1.6 : 2.4;
 }
 function finish() {
@@ -149,7 +149,6 @@ function draw(dt) {
   if (!S) return;
   if (S.crash > 0) { g.fillStyle = 'rgba(194,87,122,' + (S.crash / 1.2 * 0.35) + ')'; g.fillRect(0, 0, W, H); }
   if (S.i < S.qs.length && !S.answered) drawGate(S.qs[S.i], S.gateZ);
-  drawRider(t);
 }
 function quad(xa, xb, ya, xc, xd, yb) { g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, ya); g.lineTo(xd, yb); g.lineTo(xc, yb); g.closePath(); g.fill(); }
 function drawGate(q, z) {
@@ -197,14 +196,14 @@ function step(dt) {
   S.dist += v * dt * 3;
   SHIFT = -S.x * W * 0.07;
   VID.style.transform = 'translateX(' + SHIFT + 'px) scale(' + ZOOM + ') rotate(' + (S.lean * 1.2 + (S.crash > 0 ? Math.sin(S.crash * 30) * 1.5 : 0)) + 'deg)';
-  VID.playbackRate = Math.max(0.3, Math.min(2.2, v / 55));
+  VID.playbackRate = Math.max(0.4, Math.min(3, v / 45));
   $('optL').className = S.x < 0 && !S.answered ? 'on' : ''; $('optR').className = S.x >= 0 && !S.answered ? 'on' : '';
   $('spd').firstChild.nodeValue = Math.round(v);
   $('score').firstChild.nodeValue = S.score;
   $('hearts').textContent = '♥'.repeat(Math.max(0, S.hearts)) + '♡'.repeat(HEARTS - Math.max(0, S.hearts));
   if (S.pause > 0) { S.pause -= dt; if (S.pause <= 0) nextQ(); return; }
   if (!S.answered) {
-    S.gateZ -= dt / (9 - 4.5 * Math.min(1, (S.speed - 30) / 100));   // 문이 오는 데 9초(느릴 때) ~ 4.5초(빠를 때)
+    S.gateZ -= dt / (6 - 3 * Math.min(1, (S.speed - 40) / 120));   // 문이 오는 데 6초(느릴 때) ~ 3초(빠를 때)
     $('tbar').style.width = Math.max(0, S.gateZ * 100) + '%';
     if (S.gateZ <= 0) judge();
   }
