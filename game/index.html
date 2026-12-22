@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>어법 질주 · 시험판(실제 영상)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #2B2340; font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #2B2340; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; background: #6E6A80; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; left: 0; right: 0; pointer-events: none; }
+  #top { top: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 12px; }
+  #sent { max-width: 680px; width: 100%; background: rgba(255,255,255,.94); border-radius: 18px; padding: 12px 16px; font-size: clamp(16px, 4.4vw, 22px); font-weight: 700; text-align: center; box-shadow: 0 4px 0 rgba(43,35,64,.18); line-height: 1.35; }
+  #sent .bl { display: inline-block; min-width: 3.2em; border-bottom: 3px solid #8C7AC4; margin: 0 2px; color: #8C7AC4; }
+  #sent .ok { color: #2E9C6A; border-color: #2E9C6A; }
+  #sent .no { color: #C2577A; border-color: #C2577A; }
+  #timer { max-width: 680px; width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); overflow: hidden; }
+  #timer div { height: 100%; width: 100%; background: #F7D96B; }
+  #opts { max-width: 680px; width: 100%; display: flex; gap: 10px; }
+  #opts p { flex: 1; border-radius: 14px; padding: 9px 10px; font-size: clamp(15px, 4vw, 19px); font-weight: 800; text-align: center; background: rgba(255,255,255,.9); }
+  #opts p.on { background: #F7D96B; }
+  #why { max-width: 680px; width: 100%; border-radius: 14px; padding: 9px 14px; font-size: 15px; font-weight: 600; text-align: center; opacity: 0; transition: opacity .2s; }
+  #why.show { opacity: 1; }
+  #why.ok { background: #DDF3E8; color: #1F7A52; } #why.no { background: #FBE1EA; color: #A23F62; }
+  #bottom { bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.45); }
+  #spd { font-size: 34px; font-weight: 900; } #spd small { font-size: 14px; margin-left: 3px; }
+  #score { font-size: 28px; font-weight: 900; text-align: right; } #score small { display: block; font-size: 13px; font-weight: 700; }
+  #hearts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); font-size: 24px; color: #F4A7C0; text-shadow: 0 2px 6px rgba(0,0,0,.35); pointer-events: none; }
+  .pad { position: fixed; bottom: 70px; width: 76px; height: 76px; border-radius: 50%; background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.55); color: #fff; font-size: 34px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  #padL { left: 16px; } #padR { right: 16px; }
+  .panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(43,35,64,.55); }
+  .card { background: #FFF9F2; border-radius: 26px; padding: 24px 22px; width: 100%; max-width: 440px; max-height: 92vh; overflow: auto; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+  .card h1 { font-size: 30px; color: #6E5BA8; }
+  .card p { font-size: 15px; line-height: 1.5; }
+  .lv { display: flex; gap: 8px; } .lv button { flex: 1; }
+  button { font: inherit; border: none; border-radius: 16px; padding: 12px; font-size: 17px; font-weight: 800; background: #E6E0F6; color: #2B2340; cursor: pointer; }
+  button.sel { background: #8C7AC4; color: #fff; }
+  button.go { background: #F4A7C0; font-size: 20px; padding: 15px; }
+  .keys { font-size: 13px; color: #7A7090; }
+  .wrong { text-align: left; display: flex; flex-direction: column; gap: 8px; }
+  .wrong div { background: #fff; border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+  .wrong b { color: #2E9C6A; } .wrong s { color: #C2577A; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<video id="bg" src="road.mp4" muted loop playsinline preload="auto"></video>
+<canvas id="cv"></canvas>
+<div id="hearts" class="hud hidden"></div>
+<div id="top" class="hud hidden">
+  <p id="sent"></p>
+  <div id="timer"><div id="tbar"></div></div>
+  <div id="opts"><p id="optL"></p><p id="optR"></p></div>
+  <p id="why"></p>
+</div>
+<div id="bottom" class="hud hidden">
+  <p id="spd">0<small>km/h</small></p>
+  <p id="score">0<small id="prog"></small></p>
+</div>
+<div id="padL" class="pad hidden">‹</div>
+<div id="padR" class="pad hidden">›</div>
+
+<div id="start" class="panel">
+  <div class="card">
+    <h1>어법 질주</h1>
+    <p>문장의 빈칸에 맞는 말이 적힌 문으로 달려가세요.<br>맞히면 빨라지고, 틀리면 넘어져요. 하트 3개를 다 잃으면 끝나요.</p>
+    <div class="lv"><button data-lv="G1" class="sel">중1</button><button data-lv="G2">중2</button><button data-lv="G3">중3</button></div>
+    <button class="go" id="btnGo">출발!</button>
+    <p class="keys">컴퓨터: ← → 방향키 · 휴대폰: 화면 왼쪽 · 오른쪽을 누르고 있기</p>
+  </div>
+</div>
+<div id="end" class="panel hidden">
+  <div class="card">
+    <h1 id="endTitle">도착!</h1>
+    <p id="endText"></p>
+    <div class="wrong" id="endWrong"></div>
+    <button class="go" id="btnAgain">한 번 더</button>
+  </div>
+</div>
+
+<script>
+var BANK = {"G1": [{"q": "A: This is a very good picture. B: It ___ in Paris last year.", "a": "was taken", "w": "takes", "why": "사진은 찍히는 것이고 last year가 있어 과거 수동태다."}, {"q": "She made a scarf ___ me.", "a": "for", "w": "to", "why": "make는 for를 쓴다."}, {"q": "Korea has many old buildings. = ___ many old buildings in Korea.", "a": "There are", "w": "It is", "why": "뒤에 복수 명사가 와서 There are다."}, {"q": "___ do you want, milk or juice?", "a": "Which", "w": "Who", "why": "두 물건 중 고를 때는 Which다."}, {"q": "The room isn’t clean, ___?", "a": "is it", "w": "isn’t it", "why": "부정문 뒤에는 긍정 is it이다."}, {"q": "Nami goes ___ once a week.", "a": "swimming", "w": "swim", "why": "「수영하러 가다」는 go swimming이다."}, {"q": "Don’t cry, ___?", "a": "will you", "w": "do you", "why": "명령문 뒤에는 will you다."}, {"q": "This is ___ umbrella.", "a": "an", "w": "a", "why": "umbrella는 모음 소리로 시작해서 an이다."}, {"q": "I call her every fifth day. = I call her every ___.", "a": "five days", "w": "five day", "why": "every + 서수 + 단수 명사 = every + 기수 + 복수 명사다."}, {"q": "___ made some sandwiches, Mina or Minho?", "a": "Who", "w": "Which", "why": "두 사람 중 고를 때는 Who다."}, {"q": "Mira is happy ___ her friends again.", "a": "to see", "w": "see", "why": "감정의 원인 「~해서」는 to + 동사원형이다."}, {"q": "My father ___ television now.", "a": "is watching", "w": "watches", "why": "now가 있어 현재진행이다."}, {"q": "___ was your vacation? – It was great.", "a": "How", "w": "Why", "why": "어땠는지 물을 때는 How다."}, {"q": "A: We are late for school. B: ___ run to school.", "a": "Let’s", "w": "Let", "why": "「뛰어가자」는 Let’s다."}, {"q": "I went to London. ___ is a very beautiful city.", "a": "It", "w": "One", "why": "앞에 나온 바로 그 London을 가리키므로 It이다."}, {"q": "My computer is too old. I want a new ___.", "a": "one", "w": "it", "why": "같은 종류의 다른 하나라서 one이다."}, {"q": "Jack practices the violin, ___?", "a": "doesn’t he", "w": "did he", "why": "현재 일반동사 긍정문이라 doesn’t he다."}, {"q": "Hana ___ a bicycle since last week.", "a": "has had", "w": "have had", "why": "3인칭 단수는 has + 과거분사다."}, {"q": "What about ___ the movie with Mom?", "a": "watching", "w": "watch", "why": "about은 전치사라서 뒤에 동명사가 온다."}, {"q": "My shoes are too old. I want new ___.", "a": "ones", "w": "one", "why": "앞의 명사가 복수라서 ones다."}, {"q": "___ are you from? – I’m from Canada.", "a": "Where", "w": "What", "why": "출신 장소를 물을 때는 Where다."}, {"q": "She welcomed my brother and me. → She welcomed ___.", "a": "us", "w": "we", "why": "동사 뒤 목적어 자리라서 목적격 us다."}, {"q": "She is always late for school. She ___ be lazy.", "a": "must", "w": "will", "why": "「게으른 게 틀림없다」라는 강한 추측은 must다."}, {"q": "It’s two thirty. = It’s half ___ two.", "a": "past", "w": "to", "why": "30분은 half past로 나타낸다."}, {"q": "Mr. Lee has a son and two daughters, ___?", "a": "doesn’t he", "w": "haven’t he", "why": "일반동사 has라서 doesn’t he다."}, {"q": "Peter broke the window. = The window ___ by Peter.", "a": "was broken", "w": "breaks", "why": "broke가 과거라서 was + 과거분사다."}, {"q": "Some people are honest, but ___ are dishonest.", "a": "others", "w": "other", "why": "Some ~ others …는 「몇몇은 ~ 다른 몇몇은 …」이다."}, {"q": "Here’s the elevator. You ___ climb the stairs.", "a": "don’t have to", "w": "must not", "why": "엘리베이터가 있으니 계단을 오를 필요가 없다."}, {"q": "They stayed at the ___ hotel.", "a": "same", "w": "so", "why": "the와 함께 「같은」을 뜻하는 same이다."}, {"q": "A: ___ camera is this? B: It’s my father’s.", "a": "Whose", "w": "Who", "why": "「누구의」를 물을 때는 whose다."}, {"q": "I studied hard last night, but now I can’t remember ___.", "a": "anything", "w": "nobody", "why": "can’t가 있어서 nothing을 쓰지 않고 anything을 쓴다."}, {"q": "Barbara and I ___ at a restaurant last night.", "a": "were", "w": "are", "why": "복수 주어의 과거는 were다."}, {"q": "I don’t like sweets ___ as chocolate.", "a": "such", "w": "so", "why": "such as는 「~와 같은」이다."}, {"q": "This pen is broken. Do you have ___?", "a": "another", "w": "other", "why": "또 다른 하나는 another다."}, {"q": "A: ___ like grapes? B: No, I don’t.", "a": "Do you", "w": "Does Cathy", "why": "대답이 I don’t이므로 you에게 물었다."}, {"q": "A: May I sit here? B: Yes, you ___.", "a": "may", "w": "must", "why": "May I ~?에 승낙할 때 Yes, you may.라고 한다."}, {"q": "Mike heard a dog ___ late at night.", "a": "bark", "w": "to bark", "why": "hear + 목적어 + 동사원형이다."}, {"q": "It looks ___ a ghost.", "a": "like", "w": "as", "why": "명사 앞에는 look like다."}, {"q": "Mary will ___ a singer someday.", "a": "be", "w": "is", "why": "will 뒤에는 동사원형이다."}, {"q": "Some people threw ___ trash on the street.", "a": "away", "w": "on", "why": "throw away는 「버리다」다."}], "G2": [{"q": "Sarah is taller than any other ___ in my school.", "a": "girl", "w": "girls", "why": "any other 뒤에는 단수 명사를 쓴다."}, {"q": "My mom does ___ brown hair.", "a": "have", "w": "having", "why": "강조의 does 뒤에도 동사원형이다."}, {"q": "Is there anything ___ you’d like to say?", "a": "that", "w": "who", "why": "선행사가 anything이면 주로 that을 쓴다."}, {"q": "Kevin wants something ___.", "a": "cold to drink", "w": "to drink cold", "why": "'-thing + 형용사 + to부정사 순서다."}, {"q": "This is a book ___ Minho bought.", "a": "which", "w": "who", "why": "선행사가 사물이고 목적어 자리라서 which다."}, {"q": "Jina will return ___ Seoul in a week.", "a": "to", "w": "for", "why": "return과 함께 도착지를 나타낼 때는 to다."}, {"q": "I can speak Spanish ___ English.", "a": "in addition to", "w": "in addition", "why": "뒤에 명사가 오니 in addition to다."}, {"q": "Many questions were asked ___ him by me.", "a": "of", "w": "to", "why": "ask는 사람 앞에 of를 쓴다."}, {"q": "It ___ since this morning.", "a": "has been raining", "w": "has raining", "why": "현재완료 진행은 has been+-ing다."}, {"q": "I can’t believe ___ Tom said.", "a": "what", "w": "which", "why": "선행사가 없고 「~하는 것」이라 what이다."}, {"q": "How come ___ the train?", "a": "you missed", "w": "did you miss", "why": "How come 뒤에는 주어 + 동사의 순서를 그대로 쓴다."}, {"q": "Jiyoon is very nice, ___ she has a lot of friends.", "a": "so", "w": "because", "why": "뒤에 결과가 오니 so다."}, {"q": "This notebook is made ___ used paper.", "a": "of", "w": "from", "why": "재료의 성질이 그대로면 be made of다."}, {"q": "How about ___ on a picnic tomorrow?", "a": "going", "w": "go", "why": "How about 뒤에는 동명사가 온다."}, {"q": "It ___ heavily last night.", "a": "rained", "w": "has rained", "why": "last night은 과거의 때라서 과거시제다."}, {"q": "Do you know the people ___ live near the school?", "a": "who", "w": "whose", "why": "선행사가 사람이고 뒤에 동사가 오니 주격 who다."}, {"q": "Jane worked for that company ___ January to September.", "a": "from", "w": "since", "why": "from ~ to …는 「~부터 …까지」다."}, {"q": "Call me when you ___ home.", "a": "arrive", "w": "will arrive", "why": "시간의 부사절에서는 현재시제로 미래를 나타낸다."}, {"q": "I have a dog ___ name is Happy.", "a": "whose", "w": "which", "why": "「그것의 이름」이라 소유격 whose다."}, {"q": "Water ___ at 100 degrees Celsius.", "a": "boils", "w": "boil", "why": "과학적 사실은 현재시제로 쓴다."}, {"q": "Exercise regularly, ___ you’ll be healthy.", "a": "and", "w": "or", "why": "「~해라, 그러면」은 명령문 + and다."}, {"q": "___ hour", "a": "an", "w": "a", "why": "hour는 h가 소리 나지 않아 모음 소리로 시작한다."}, {"q": "His hands are as big as ___.", "a": "his brother’s", "w": "his brother", "why": "손과 손을 비교하므로 his brother’s(그의 형의 손)다."}, {"q": "He knew that I ___ a big mistake before that day.", "a": "had made", "w": "make", "why": "주절보다 더 앞선 일은 과거완료로 쓴다."}, {"q": "Paris is one of the most famous ___ in the world.", "a": "cities", "w": "city", "why": "one of 뒤에는 복수 명사를 쓴다."}, {"q": "I used to be lonely. I had ___ friends when I was young.", "a": "few", "w": "a lot of", "why": "외로웠으니 친구가 거의 없는 few이고 friends는 셀 수 있다."}, {"q": "The player served the ball ___ the net.", "a": "over", "w": "above", "why": "한쪽에서 다른 쪽으로 넘어가는 움직임은 over만 쓴다."}, {"q": "Everybody was surprised ___ him.", "a": "to see", "w": "see", "why": "감정 형용사 뒤의 to부정사는 감정의 원인이다."}, {"q": "If she ___ the answer, she could win a prize.", "a": "knew", "w": "knows", "why": "현재 사실의 반대는 if절에 과거형을 쓴다."}, {"q": "I gave Nick a watch ___ he liked very much.", "a": "which", "w": "what", "why": "선행사 a watch가 있으니 what을 쓸 수 없다."}, {"q": "A: ___ is the river? B: It’s 25 kilometers long.", "a": "How long", "w": "How length", "why": "강의 길이를 물을 때는 How long이다."}, {"q": "I’m looking forward to ___ you.", "a": "seeing", "w": "see", "why": "look forward to의 to는 전치사라서 동명사가 온다."}, {"q": "They want me ___ a doctor.", "a": "to become", "w": "become", "why": "want + 목적어 + to부정사다."}, {"q": "Did you come here by ___ bus?", "a": "× (쓰지 않음)", "w": "a", "why": "by + 교통수단에는 관사를 쓰지 않는다."}, {"q": "We were afraid that my son ___ be late for school.", "a": "might", "w": "may", "why": "주절이 과거라서 may를 과거형 might로 바꾼다."}, {"q": "We gave presents to each other ___ Christmas Day.", "a": "on", "w": "at", "why": "특정한 날(Christmas Day) 앞에는 on이다."}, {"q": "Where did you have ___ lunch?", "a": "× (쓰지 않음)", "w": "a", "why": "식사 이름 앞에는 관사를 쓰지 않는다."}, {"q": "Your son ___ arrive here next Monday.", "a": "is going to", "w": "is being", "why": "be going to+동사원형으로 미래를 나타낸다."}, {"q": "Mt. Halla is the highest mountain ___ we’ve ever been to.", "a": "that", "w": "whom", "why": "선행사에 최상급이 있으면 주로 that을 쓴다."}, {"q": "There is a bridge ___ the river.", "a": "over", "w": "under", "why": "강 바로 위에 걸쳐 있으니 over다."}], "G3": [{"q": "This flight will leave ___ Dubai shortly.", "a": "for", "w": "to", "why": "leave와 start 뒤의 방향은 for다."}, {"q": "Baengnokdam is a lake ___ the top of Mount Halla.", "a": "at", "w": "in", "why": "at the top은 덩어리 표현이다."}, {"q": "It was one of ___ experiences I’ve ever had.", "a": "the worst", "w": "worst", "why": "one of 뒤에는 the+최상급을 쓴다."}, {"q": "The dog raced toward the door ___ it heard the bell.", "a": "as soon as", "w": "until", "why": "~하자마자는 as soon as다."}, {"q": "If it ___ not for love, life would be of no meaning.", "a": "were", "w": "is", "why": "주절이 would+동사원형이라 If it were not for다."}, {"q": "Charles told me that his family usually ___ dinner at 7 o’clock.", "a": "eats", "w": "has eaten", "why": "지금도 계속되는 습관은 현재시제다."}, {"q": "They say that he had a car accident. → He is said ___ a car accident.", "a": "to have had", "w": "to have", "why": "that절이 주절보다 더 과거라서 to have p.p.다."}, {"q": "These pants are too small for me. Can you give me bigger ___?", "a": "ones", "w": "one", "why": "복수 명사 pants를 대신해서 ones다."}, {"q": "My mother had a scarf ___ her neck.", "a": "around", "w": "through", "why": "목 주위를 감싸므로 around다."}, {"q": "The flight is delayed ___ the thunderstorm.", "a": "because of", "w": "because", "why": "뒤에 명사가 오므로 because of다."}, {"q": "Jason didn’t want to send his puppy, but he decided ___.", "a": "to", "w": "it", "why": "decided to (send his puppy)의 대부정사다."}, {"q": "I’m going to the market ___ some cheese and milk.", "a": "for", "w": "to", "why": "명사 앞에서 목적을 나타낼 때는 for다."}, {"q": "I put some star stickers ___ the ceiling.", "a": "on", "w": "at", "why": "표면에 붙어 있으면 천장이어도 on이다."}, {"q": "I couldn’t concentrate ___ I didn’t get enough sleep.", "a": "because", "w": "because of", "why": "뒤에 원인 절이 오므로 because다."}, {"q": "My son got home at 11. I ___ for him for over two hours.", "a": "had been waiting", "w": "have been waiting", "why": "아들이 온 과거 시점까지 기다린 것이라 과거완료 진행이다."}, {"q": "Haydn is known ___ “the Father of the Symphony.”", "a": "as", "w": "to", "why": "~로(서) 알려져 있다는 be known as다."}, {"q": "I’m not the one responsible ___ the broken window.", "a": "for", "w": "in", "why": "responsible for는 「~에 책임이 있는」이다."}, {"q": "Bread and butter ___ going to be served for breakfast.", "a": "is", "w": "are", "why": "버터 바른 빵이라는 한 가지 음식이라 단수다."}, {"q": "My dog is quieter than ___.", "a": "yours", "w": "you", "why": "같은 종류는 소유대명사로 받는다."}, {"q": "One of the most famous singers ___ coming here.", "a": "is", "w": "are", "why": "주어가 one이라서 단수 취급한다."}, {"q": "Mt. Everest is higher than all the other ___ in the world.", "a": "mountains", "w": "mountain", "why": "all the other 뒤에는 복수 명사를 쓴다."}, {"q": "Mathematics really ___ me a headache.", "a": "gives", "w": "give", "why": "학과 이름은 -s로 끝나도 단수다."}, {"q": "Nelson Mandela spent 27 years ___ prison.", "a": "in", "w": "at", "why": "in prison은 「감옥에 갇혀」라는 덩어리 표현이다."}, {"q": "Not you but Jill ___ going to take this responsibility.", "a": "is", "w": "are", "why": "not A but B는 B인 Jill에 맞춘다."}, {"q": "My sister is very outgoing. ___, I am very quiet and shy.", "a": "In contrast", "w": "As a result", "why": "서로 다른 점을 견주므로 in contrast다."}, {"q": "The wounded soldiers were taken care ___ by the nurse.", "a": "of", "w": "for", "why": "take care of를 통째로 써서 were taken care of by다."}, {"q": "Volunteer service was ___ useful experience to me.", "a": "a", "w": "an", "why": "useful은 [j] 자음 소리로 시작해서 a다."}, {"q": "I’ve never seen those people ___.", "a": "before", "w": "ago", "why": "홀로 쓰이고 현재완료와 함께 쓰는 것은 before다."}, {"q": "I will start preparing for the exams ___ tomorrow.", "a": "from", "w": "since", "why": "미래에 시작하는 시점이라 from이다."}, {"q": "The direction to the station was asked ___ them by the boy.", "a": "of", "w": "to", "why": "ask는 사람 앞에 of를 쓴다."}, {"q": "This camera ___ since last month.", "a": "has been used", "w": "has used", "why": "since가 있는 완료형이고 카메라는 사용되는 것이라 has been used다."}, {"q": "Namsu spent more money than Jiyeon ___.", "a": "did", "w": "does", "why": "과거 일반동사 spent를 대신하므로 did다."}, {"q": "Either Sam or you ___ to do the cleaning.", "a": "have", "w": "has", "why": "동사와 가까운 B인 you에 맞춘다."}, {"q": "I must not eat anything ___ the doctor allows me.", "a": "until", "w": "since", "why": "~할 때까지는 until이다."}, {"q": "I wish I ___ intelligent like Einstein.", "a": "were", "w": "am", "why": "I wish+가정법 과거의 be동사는 were다."}, {"q": "May 5th is the day ___ I was born.", "a": "when", "w": "where", "why": "시간 선행사에는 when을 쓴다."}, {"q": "There is nothing I enjoy ___ than inline skating.", "a": "more", "w": "most", "why": "than 앞에는 비교급 more를 쓴다."}, {"q": "Mr. Brown always tells me ___ friends with people who run away.", "a": "not to make", "w": "making not", "why": "to부정사의 부정은 not을 to 앞에 쓴다."}, {"q": "Americans celebrate Thanksgiving ___ the fourth Thursday of November.", "a": "on", "w": "at", "why": "특정한 날을 가리키므로 on이다."}, {"q": "I saved a kid ___ life was in danger.", "a": "whose", "w": "who", "why": "뒤에 명사 life가 오므로 소유격 whose다."}]};
+var N_Q = 10, HEARTS = 3;
+var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = 0, H = 0, DPR = 1;
+function $(i) { return document.getElementById(i); }
+function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); }
+addEventListener('resize', resize); resize();
+
+// ---------- 상태 ----------
+var LV = 'G1', S = null, keys = { L: false, R: false }, last = 0;
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function newRun() {
+  S = { qs: shuffle(BANK[LV]).slice(0, N_Q).map(function (q) { var left = Math.random() < 0.5; return { q: q.q, a: q.a, w: q.w, why: q.why, L: left ? q.a : q.w, R: left ? q.w : q.a, ansSide: left ? -1 : 1 }; }),
+    i: -1, x: 0, vx: 0, speed: 45, dist: 0, gateZ: 1, score: 0, right: 0, hearts: HEARTS, wrong: [], crash: 0, msg: 0, curve: 0, curveT: 0, done: false, pause: 0, lean: 0, posts: [] };
+  VID.currentTime = Math.random() * 30; VID.play().catch(function () {});
+  nextQ();
+  ['top', 'bottom', 'hearts'].forEach(function (id) { $(id).classList.remove('hidden'); });
+  if ('ontouchstart' in window) { $('padL').classList.remove('hidden'); $('padR').classList.remove('hidden'); }
+}
+function nextQ() {
+  S.i++;
+  if (S.i >= S.qs.length || S.hearts <= 0) { finish(); return; }
+  var q = S.qs[S.i]; S.gateZ = 1; S.answered = false;
+  $('sent').innerHTML = esc(q.q).replace('___', '<span class="bl">&nbsp;</span>');
+  $('optL').textContent = '← ' + q.L; $('optR').textContent = q.R + ' →';
+  $('why').className = ''; $('prog').textContent = (S.i + 1) + ' / ' + S.qs.length;
+}
+function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function judge() {
+  var q = S.qs[S.i], side = S.x < 0 ? -1 : 1, ok = side === q.ansSide; S.answered = true;
+  $('sent').innerHTML = esc(q.q).replace('___', '<span class="bl ' + (ok ? 'ok' : 'no') + '">' + esc(q.a) + '</span>');
+  $('why').textContent = (ok ? '정답! ' : '앗! 정답은 ' + q.a + '. ') + q.why; $('why').className = 'show ' + (ok ? 'ok' : 'no');
+  if (ok) { S.right++; S.score += Math.round(100 + S.speed); S.speed = Math.min(130, S.speed + 8); }
+  else { S.hearts--; S.crash = 1.2; S.speed = 25; S.wrong.push(q); }
+  S.pause = ok ? 1.6 : 2.4;
+}
+function finish() {
+  S.done = true; VID.pause();
+  ['top', 'bottom', 'hearts', 'padL', 'padR'].forEach(function (id) { $(id).classList.add('hidden'); });
+  $('endTitle').textContent = S.hearts > 0 ? '도착!' : '넘어졌어요';
+  $('endText').innerHTML = S.qs.length + '문제 가운데 <b>' + S.right + '개</b> 맞혔어요 · 점수 <b>' + S.score + '</b>';
+  $('endWrong').innerHTML = S.wrong.map(function (q) { return '<div>' + esc(q.q).replace('___', '<b>' + esc(q.a) + '</b>') + '<br>오답 보기 <s>' + esc(q.w) + '</s> · ' + esc(q.why) + '</div>'; }).join('');
+  $('end').classList.remove('hidden');
+}
+
+// ---------- 조작 ----------
+addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') keys.L = true; if (e.key === 'ArrowRight') keys.R = true; });
+addEventListener('keyup', function (e) { if (e.key === 'ArrowLeft') keys.L = false; if (e.key === 'ArrowRight') keys.R = false; });
+function touches(e) { keys.L = keys.R = false; for (var i = 0; i < e.touches.length; i++) { if (e.touches[i].clientX < W / 2) keys.L = true; else keys.R = true; } }
+['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (t) { addEventListener(t, function (e) { if (S && !S.done) { touches(e); if (e.cancelable && !e.target.closest('button')) e.preventDefault(); } }, { passive: false }); });
+document.querySelectorAll('.lv button').forEach(function (b) { b.onclick = function () { LV = b.dataset.lv; document.querySelectorAll('.lv button').forEach(function (x) { x.classList.toggle('sel', x === b); }); }; });
+$('btnGo').onclick = function () { $('start').classList.add('hidden'); newRun(); };
+$('btnAgain').onclick = function () { $('end').classList.add('hidden'); $('start').classList.remove('hidden'); };
+
+// ---------- 그리기 ----------
+// 배경 영상(Pexels 무료 영상 · 스웨덴 시골길). 길이 모이는 점 = 영상 가로 0.5 · 세로 0.53
+var VID = $('bg'), VP = { x: 0.5, y: 0.53 }, ZOOM = 1.15, SHIFT = 0;
+function vmap(px, py) {   // 영상 안 비율 → 화면 좌표(object-fit: cover + 확대 + 옆으로 밀기)
+  var vw = VID.videoWidth || 960, vh = VID.videoHeight || 540, k = Math.max(W / vw, H / vh) * ZOOM, dw = vw * k, dh = vh * k;
+  return { x: (W - dw) / 2 + SHIFT + px * dw, y: (H - dh) / 2 + py * dh, dw: dw };
+}
+function proj(z) { var s = 1 / (1 + z * 8), p = vmap(0.5, VP.y + (1 - VP.y) * s); return { s: s, y: p.y, cx: p.x, half: 0.5 * p.dw * s }; }
+function roadCx(z) { return proj(z).cx; }
+function roadHalf(s) { return 0.5 * vmap(0, 0).dw * s; }
+function draw(dt) {
+  var t = performance.now() / 1000;
+  g.clearRect(0, 0, W, H);
+  if (!S) return;
+  if (S.crash > 0) { g.fillStyle = 'rgba(194,87,122,' + (S.crash / 1.2 * 0.35) + ')'; g.fillRect(0, 0, W, H); }
+  if (S.i < S.qs.length && !S.answered) drawGate(S.qs[S.i], S.gateZ);
+  drawRider(t);
+}
+function quad(xa, xb, ya, xc, xd, yb) { g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, ya); g.lineTo(xd, yb); g.lineTo(xc, yb); g.closePath(); g.fill(); }
+function drawGate(q, z) {
+  var pr = proj(z), cx = pr.cx, hw = Math.min(pr.half, W * 0.48), ph = hw * 0.75, fs = Math.max(11, hw * 0.16);
+  [[-1, q.L], [1, q.R]].forEach(function (s) {
+    var x0 = cx + (s[0] < 0 ? -hw * 0.92 : hw * 0.06), x1 = cx + (s[0] < 0 ? -hw * 0.06 : hw * 0.92), top = pr.y - ph;
+    g.fillStyle = '#6E5BA8'; g.fillRect(x0, top, (x1 - x0) * 0.06, ph); g.fillRect(x1 - (x1 - x0) * 0.06, top, (x1 - x0) * 0.06, ph);
+    g.fillStyle = s[0] < 0 ? '#FFFFFF' : '#FFF1B8'; g.fillRect(x0, top, x1 - x0, fs * 1.5);
+    g.strokeStyle = '#6E5BA8'; g.lineWidth = Math.max(1, 5 * pr.s); g.strokeRect(x0, top, x1 - x0, fs * 1.5);
+    g.fillStyle = '#2B2340'; g.font = '800 ' + fs + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(s[1], (x0 + x1) / 2, top + fs * 0.78, (x1 - x0) * 0.92);
+  });
+}
+function drawRider(t) {
+  var base = proj(0), cx = W / 2 + S.x * W * 0.2, y = H - Math.max(40, H * 0.07), u = Math.min(W, H) / 9;
+  var lean = S.lean, fall = S.crash > 0 ? Math.sin(S.crash * 9) * 0.5 : 0, bob = Math.sin(t * 14) * u * 0.02;
+  g.save(); g.translate(cx, y + bob); g.rotate(lean * 0.35 + fall);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, u * 0.12, u * 0.9, u * 0.14, 0, 0, 7); g.fill();
+  // 킥보드
+  g.fillStyle = '#6E5BA8'; g.fillRect(-u * 0.7, -u * 0.06, u * 1.4, u * 0.12);
+  g.fillStyle = '#2B2340'; [-0.55, 0.55].forEach(function (k) { g.beginPath(); g.arc(u * k, u * 0.08, u * 0.1, 0, 7); g.fill(); });
+  g.strokeStyle = '#6E5BA8'; g.lineWidth = u * 0.07; g.beginPath(); g.moveTo(u * 0.55, -u * 0.05); g.lineTo(u * 0.4, -u * 1.25); g.stroke();
+  g.beginPath(); g.moveTo(u * 0.22, -u * 1.25); g.lineTo(u * 0.6, -u * 1.25); g.stroke();
+  // 몸(뒤에서 본 모습)
+  g.fillStyle = '#3D4A7A'; g.fillRect(-u * 0.2, -u * 0.75, u * 0.14, u * 0.7); g.fillRect(u * 0.06, -u * 0.75, u * 0.14, u * 0.7);
+  g.fillStyle = '#F4A7C0'; roundRect(-u * 0.3, -u * 1.45, u * 0.6, u * 0.75, u * 0.15); g.fill();
+  g.strokeStyle = '#F4A7C0'; g.lineWidth = u * 0.12; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(u * 0.22, -u * 1.3); g.lineTo(u * 0.42, -u * 1.22); g.stroke();
+  g.beginPath(); g.moveTo(-u * 0.22, -u * 1.3); g.lineTo(-u * 0.48, -u * (1.05 + lean * 0.3)); g.stroke();
+  g.fillStyle = '#5B3A2E'; g.beginPath(); g.arc(0, -u * 1.7, u * 0.28, 0, 7); g.fill();
+  g.fillStyle = '#FFF1B8'; g.beginPath(); g.arc(0, -u * 1.75, u * 0.29, Math.PI, 0); g.fill();
+  g.restore();
+}
+function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+// ---------- 움직임 ----------
+function step(dt) {
+  if (!S || S.done) return;
+  var steer = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
+  S.vx += (steer * 3.2 - S.vx) * Math.min(1, dt * 8);
+  if (S.crash <= 0) S.x = Math.max(-1, Math.min(1, S.x + S.vx * dt));
+  S.lean += (steer - S.lean) * Math.min(1, dt * 6);
+  S.crash = Math.max(0, S.crash - dt);
+  var v = S.speed * (S.crash > 0 ? 0.4 : 1);
+  S.dist += v * dt * 3;
+  SHIFT = -S.x * W * 0.07;
+  VID.style.transform = 'translateX(' + SHIFT + 'px) scale(' + ZOOM + ') rotate(' + (S.lean * 1.2 + (S.crash > 0 ? Math.sin(S.crash * 30) * 1.5 : 0)) + 'deg)';
+  VID.playbackRate = Math.max(0.3, Math.min(2.2, v / 55));
+  $('optL').className = S.x < 0 && !S.answered ? 'on' : ''; $('optR').className = S.x >= 0 && !S.answered ? 'on' : '';
+  $('spd').firstChild.nodeValue = Math.round(v);
+  $('score').firstChild.nodeValue = S.score;
+  $('hearts').textContent = '♥'.repeat(Math.max(0, S.hearts)) + '♡'.repeat(HEARTS - Math.max(0, S.hearts));
+  if (S.pause > 0) { S.pause -= dt; if (S.pause <= 0) nextQ(); return; }
+  if (!S.answered) {
+    S.gateZ -= dt / (9 - 4.5 * Math.min(1, (S.speed - 30) / 100));   // 문이 오는 데 9초(느릴 때) ~ 4.5초(빠를 때)
+    $('tbar').style.width = Math.max(0, S.gateZ * 100) + '%';
+    if (S.gateZ <= 0) judge();
+  }
+}
+function loop(ts) { var dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; step(dt); draw(dt); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
