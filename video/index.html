@@ -179,6 +179,8 @@ var yt = null, ytOk = false, ytBad = false, ytAsked = false, seg = null, rep = f
 var P = {
   time: function () { return ytOk ? (yt.getCurrentTime() || 0) : 0; },
   playing: function () { return ytOk && yt.getPlayerState() === 1; },
+  ended: function () { return ytOk && yt.getPlayerState() === 0; },   // 영상이 끝까지 감(2026-12-23 마지막 대사가 영상 끝에 붙으면 「듣는 중」이 안 풀렸다)
+  len: function () { return ytOk ? (yt.getDuration() || 0) : 0; },
   play: function () { if (ytOk) yt.playVideo(); },
   pause: function () { if (ytOk) yt.pauseVideo(); },
   seek: function (t) { if (ytOk) yt.seekTo(t, true); },
@@ -201,13 +203,14 @@ function loadYt() {
 /** 한 문장만 재생. done 은 끝났을 때 부른다 */
 // 대사 시각이 조금 틀려도 말이 잘리지 않게 0.3초 먼저 시작해 0.5초 더 튼다(2026-12-23)
 var PAD = { a: 0.3, b: 0.5 };
-function playLine(i, done) { var l = V.lines[i], a = Math.max(0, l[0] - PAD.a); seg = { a: a, b: l[1] + PAD.b, armed: false, done: done, at: Date.now() }; if (ytBad) { ytFail(); return; } P.seek(a); P.play(); }
+function playLine(i, done) { var l = V.lines[i], a = Math.max(0, l[0] - PAD.a), n = P.len(); seg = { a: a, b: n ? Math.min(l[1] + PAD.b, n - 0.25) : l[1] + PAD.b, armed: false, done: done, at: Date.now() }; if (ytBad) { ytFail(); return; } P.seek(a); P.play(); }
 var seen = {}, curLine = -1;
 setInterval(function () {
   if (!V || $('s-study').classList.contains('hidden')) return;
   var t = P.time();
   if (seg) {
-    if (!seg.armed) { if (P.playing() && t >= seg.a - 0.6 && t < seg.b) seg.armed = true; else if (Date.now() - seg.at > 10000) { var d0 = seg.done; seg = null; say('영상이 재생되지 않으면 영상을 한 번 눌러 주세요.'); if (d0) d0(); } }
+    if (seg.armed && P.ended()) { if (rep && S.step === 0) { seg.armed = false; P.seek(seg.a); P.play(); } else { var d3 = seg.done; seg = null; if (d3) d3(); } }
+    else if (!seg.armed) { if (P.playing() && t >= seg.a - 0.6 && t < seg.b) seg.armed = true; else if (Date.now() - seg.at > 10000) { var d0 = seg.done; seg = null; say('영상이 재생되지 않으면 영상을 한 번 눌러 주세요.'); if (d0) d0(); } }
     else if (t >= seg.b - 0.05 && t < seg.b + 1.5) {
       if (rep && S.step === 0) { seg.armed = false; P.seek(seg.a); }
       else { var d = seg.done; seg = null; P.pause(); if (d) d(); }
