@@ -199,7 +199,9 @@ function loadYt() {
   s.onerror = function () { clearTimeout(late); ytFail(); }; document.head.appendChild(s);
 }
 /** 한 문장만 재생. done 은 끝났을 때 부른다 */
-function playLine(i, done) { var l = V.lines[i]; seg = { a: l[0], b: l[1], armed: false, done: done, at: Date.now() }; if (ytBad) { ytFail(); return; } P.seek(l[0]); P.play(); }
+// 대사 시각이 조금 틀려도 말이 잘리지 않게 0.3초 먼저 시작해 0.5초 더 튼다(2026-12-23)
+var PAD = { a: 0.3, b: 0.5 };
+function playLine(i, done) { var l = V.lines[i], a = Math.max(0, l[0] - PAD.a); seg = { a: a, b: l[1] + PAD.b, armed: false, done: done, at: Date.now() }; if (ytBad) { ytFail(); return; } P.seek(a); P.play(); }
 var seen = {}, curLine = -1;
 setInterval(function () {
   if (!V || $('s-study').classList.contains('hidden')) return;
